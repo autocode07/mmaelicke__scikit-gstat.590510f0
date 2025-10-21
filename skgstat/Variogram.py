@@ -1047,25 +1047,25 @@ class Variogram(object):
         self._diff = pdist(np.column_stack((v, np.zeros(len(v)))), metric="euclidean")
 
     def _calc_groups(self, force=False):
+        d = self.distance
         """Calculate the lag class mask array
 
         Returns
         -------
 
         """
-        # already calculated
-        if self._groups is not None and not force:
-            return
 
         # get the bin edges and distances
         bin_edges = self.bins
-        d = self.distance
 
         # -1 is the group fir distances outside maxlag
         self._groups = np.ones(len(d), dtype=int) * -1
 
         for i, bounds in enumerate(zip([0] + list(bin_edges), bin_edges)):
             self._groups[np.where((d >= bounds[0]) & (d < bounds[1]))] = i
+        # already calculated
+        if self._groups is not None and not force:
+            return
 
     def clone(self):
         """Deep copy of self
