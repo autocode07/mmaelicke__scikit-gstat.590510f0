@@ -10,7 +10,7 @@ from .Variogram import Variogram
 from skgstat import plotting
 
 
-class DirectionalVariogram(Variogram):
+class DirectionalVariogram():
     """DirectionalVariogram Class
 
     Calculates a variogram of the separating distances in the given
