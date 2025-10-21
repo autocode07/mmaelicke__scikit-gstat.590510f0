@@ -333,28 +333,6 @@ class Variogram(object):
         if calc_diff:
             self._calc_diff(force=True)
 
-    @property
-    def bin_func(self):
-        """Binning function
-
-        Returns an instance of the function used for binning the separating
-        distances into the given amount of bins. Both functions use the same
-        signature of func(distances, n, maxlag).
-
-        The setter of this property utilizes the Variogram.set_bin_func to
-        set a new function.
-
-        Returns
-        -------
-        binning_function : function
-
-        See Also
-        --------
-        Variogram.set_bin_func
-
-        """
-        return self._bin_func
-
     @bin_func.setter
     def bin_func(self, bin_func):
         self.set_bin_func(bin_func=bin_func)
@@ -466,10 +444,6 @@ class Variogram(object):
         # reset the fitting
         self.cof = None
         self.cov = None
-
-    @property
-    def estimator(self):
-        return self._estimator
 
     @estimator.setter
     def estimator(self, value):
@@ -583,10 +557,6 @@ class Variogram(object):
                 return regr.transform([x])
 
         return harmonize
-
-    @property
-    def use_nugget(self):
-        return self._use_nugget
 
     @use_nugget.setter
     def use_nugget(self, nugget):
@@ -768,35 +738,6 @@ class Variogram(object):
         else:
             raise ValueError("fit_sigma is not understood. It has to be an " +
                              "array or one of ['linear', 'exp', 'sqrt', 'sq'].")
-
-    @fit_sigma.setter
-    def fit_sigma(self, sigma):
-        self._fit_sigma = sigma
-
-        # remove fitting parameters
-        self.cof = None
-        self.cov = None
-
-    def lag_groups(self):
-        """Lag class groups
-
-        Retuns a mask array with as many elements as self._diff has,
-        identifying the lag class group for each pairwise difference. Can be
-        used to extract all pairwise values within the same lag bin.
-
-        Returns
-        -------
-        numpy.ndarray
-
-        See Also
-        --------
-        Variogram.lag_classes
-
-        """
-        if self._groups is None:
-            self._calc_groups()
-
-        return self._groups
 
     def lag_classes(self):
         """Iterate over the lag classes
@@ -1067,18 +1008,6 @@ class Variogram(object):
         for i, bounds in enumerate(zip([0] + list(bin_edges), bin_edges)):
             self._groups[np.where((d >= bounds[0]) & (d < bounds[1]))] = i
 
-    def clone(self):
-        """Deep copy of self
-
-        Return a deep copy of self.
-
-        Returns
-        -------
-        Variogram
-
-        """
-        return copy.deepcopy(self)
-
     @property
     def experimental(self):
         """Experimental Variogram
@@ -1137,44 +1066,6 @@ class Variogram(object):
 
         # return the mapped result
         return np.fromiter(map(mapper, self.lag_classes()), dtype=float)
-
-    def __get_fit_bounds(self, x, y):
-        """
-        Return the bounds for parameter space in fitting a variogram model.
-        The bounds are depended on the Model that is used
-
-        Returns
-        -------
-        list
-
-        """
-        mname = self._model.__name__
-
-        # use range, sill and smoothness parameter
-        if mname == 'matern':
-            # a is max(x), C0 is max(y) s is limited to 20?
-            bounds = [np.nanmax(x), np.nanmax(y), 20.]
-
-        # use range, sill and shape parameter
-        elif mname == 'stable':
-            # a is max(x), C0 is max(y) s is limited to 2?
-            bounds = [np.nanmax(x), np.nanmax(y), 2.]
-
-        # use only sill
-        elif mname == 'nugget':
-            # a is max(x):
-            bounds = [np.nanmax(x)]
-
-        # use range and sill
-        else:
-            # a is max(x), C0 is max(y)
-            bounds = [np.nanmax(x), np.nanmax(y)]
-
-        # if use_nugget is True add the nugget
-        if self.use_nugget:
-            bounds.append(0.99)
-
-        return bounds
 
     def data(self, n=100, force=False):
         """Theoretical variogram function
@@ -1251,41 +1142,6 @@ class Variogram(object):
         float
         """
         return np.nanmean(np.fromiter(map(np.abs, self.residuals), np.float))
-
-    @property
-    def rmse(self):
-        r"""RMSE
-
-        Calculate the Root Mean squared error between the experimental
-        variogram and the theoretical model values at corresponding lags.
-        Can be used as a fitting quality measure.
-
-        Returns
-        -------
-        float
-
-        See Also
-        --------
-        Variogram.residuals
-
-        Notes
-        -----
-        The RMSE is implemented like:
-
-        .. math::
-            RMSE = \sqrt{\frac{\sum_{i=0}^{i=N(x)} (x-y)^2}{N(x)}}
-
-        """
-        # get the deviations
-        experimental, model = self.model_deviations()
-
-        # get the sum of squares
-        rsum = np.nansum(np.fromiter(
-            map(lambda x, y: (x - y)**2, experimental, model),
-            np.float
-        ))
-
-        return np.sqrt(rsum / len(model))
 
     @property
     def nrmse(self):
