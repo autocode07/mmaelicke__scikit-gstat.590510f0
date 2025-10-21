@@ -16,7 +16,7 @@ from skgstat import estimators, models, binning
 from skgstat import plotting
 
 
-class Variogram(object):
+class Variogram():
     """Variogram Class
 
     Calculates a variogram of the separating distances in the given
